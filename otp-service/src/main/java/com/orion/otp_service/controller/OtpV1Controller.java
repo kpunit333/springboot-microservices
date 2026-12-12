@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RestController
-@RequestMapping({ "/api/otp/v1", "/v1" })
+@RequestMapping("/api/otp/v1")
 public class OtpV1Controller {
 
         private final OtpService otpService;

@@ -25,6 +25,31 @@ public class JwtProperties {
      */
     private long refreshTokenExpiration = 604800000L;
 
+    /**
+     * Cookie name for JWT access token.
+     */
+    private String cookieName = "accessToken";
+
+    /**
+     * Whether the cookie should be HttpOnly.
+     */
+    private boolean cookieHttpOnly = true;
+
+    /**
+     * Whether the cookie should be Secure.
+     */
+    private boolean cookieSecure = false;
+
+    /**
+     * SameSite attribute for the cookie (Lax, Strict, None).
+     */
+    private String cookieSameSite = "Lax";
+
+    /**
+     * Path attribute for the cookie.
+     */
+    private String cookiePath = "/";
+
     public JwtProperties() {
     }
 }

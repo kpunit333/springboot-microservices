@@ -25,6 +25,11 @@ spring.cloud.gateway.server.webmvc.routes[2].predicates[0]=Path=/api/otp/**
 jwt.secret=${JWT_SECRET:your_base64_encoded_jwt_secret_key_minimum_256_bits_here}
 jwt.access-token-expiration=${JWT_ACCESS_EXPIRATION:900000}
 jwt.refresh-token-expiration=${JWT_REFRESH_EXPIRATION:604800000}
+jwt.cookie-name=${JWT_COOKIE_NAME:accessToken}
+jwt.cookie-http-only=${JWT_COOKIE_HTTP_ONLY:true}
+jwt.cookie-secure=${JWT_COOKIE_SECURE:false}
+jwt.cookie-same-site=${JWT_COOKIE_SAME_SITE:Lax}
+jwt.cookie-path=${JWT_COOKIE_PATH:/}
 
 # ─── IP & Origin Whitelist ─────────────────────────────────────────────────────
 gateway.whitelist.enabled=true

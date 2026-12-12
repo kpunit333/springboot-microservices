@@ -163,4 +163,48 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Organization login successful"))
                 .andExpect(jsonPath("$.data.accessToken").value("org-access-token"));
     }
+
+    @Test
+    @DisplayName("POST /api/auth/login with valid credentials sets accessToken cookie")
+    void postLogin_individual_setsCookie() throws Exception {
+        com.orion.api_gateway.service.JwtService mockJwt = Mockito.mock(com.orion.api_gateway.service.JwtService.class);
+        when(mockJwt.createAccessTokenCookie("cookie-access-token"))
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "cookie-access-token")
+                        .httpOnly(true).path("/").maxAge(900).sameSite("Lax").build());
+
+        AuthController controllerWithJwt = new AuthController(authService, mockJwt);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllerWithJwt).build();
+
+        AuthResponse authResponse = AuthResponse.builder()
+                .accessToken("cookie-access-token")
+                .refreshToken("refresh-token")
+                .build();
+        when(authService.loginIndividual(any(IndividualLoginRequest.class))).thenReturn(authResponse);
+
+        mvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"user1\",\"password\":\"secret\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Set-Cookie"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=cookie-access-token")));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/logout clears accessToken cookie")
+    void postLogout_clearsCookie() throws Exception {
+        com.orion.api_gateway.service.JwtService mockJwt = Mockito.mock(com.orion.api_gateway.service.JwtService.class);
+        when(mockJwt.createClearAccessTokenCookie())
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "")
+                        .httpOnly(true).path("/").maxAge(0).sameSite("Lax").build());
+
+        AuthController controllerWithJwt = new AuthController(authService, mockJwt);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllerWithJwt).build();
+
+        mvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Set-Cookie"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
+    }
 }

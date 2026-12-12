@@ -8,6 +8,7 @@ import java.util.Map;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 
 import com.orion.api_gateway.config.JwtProperties;
@@ -125,5 +126,29 @@ public class JwtService {
 
     public long getRefreshTokenExpirationMillis() {
         return jwtProperties.getRefreshTokenExpiration();
+    }
+
+    public ResponseCookie createAccessTokenCookie(String token) {
+        return ResponseCookie.from(jwtProperties.getCookieName(), token)
+                .httpOnly(jwtProperties.isCookieHttpOnly())
+                .secure(jwtProperties.isCookieSecure())
+                .path(jwtProperties.getCookiePath())
+                .maxAge(jwtProperties.getAccessTokenExpiration() / 1000)
+                .sameSite(jwtProperties.getCookieSameSite())
+                .build();
+    }
+
+    public ResponseCookie createClearAccessTokenCookie() {
+        return ResponseCookie.from(jwtProperties.getCookieName(), "")
+                .httpOnly(jwtProperties.isCookieHttpOnly())
+                .secure(jwtProperties.isCookieSecure())
+                .path(jwtProperties.getCookiePath())
+                .maxAge(0)
+                .sameSite(jwtProperties.getCookieSameSite())
+                .build();
+    }
+
+    public String getCookieName() {
+        return jwtProperties.getCookieName();
     }
 }
