@@ -1,4 +1,4 @@
-# Multi-stage production Dockerfile for API Gateway (Java 17)
+# Multi-stage Vercel Container Dockerfile for API Gateway (Java 17)
 FROM maven:3.9-eclipse-temurin-17-alpine AS builder
 WORKDIR /app
 COPY pom.xml .

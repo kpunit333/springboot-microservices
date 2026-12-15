@@ -1,0 +1,40 @@
+{
+  "services": {
+    "api-gateway": {
+      "root": "api-gateway/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "eureka-server": {
+      "root": "eureka-server/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "user-service": {
+      "root": "user-service/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "organization-service": {
+      "root": "organization-service/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "otp-service": {
+      "root": "otp-service/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "notification-service": {
+      "root": "notification-service/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": { "service": "api-gateway" }
+    }
+  ]
+}

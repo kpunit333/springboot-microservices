@@ -1,4 +1,4 @@
-# Multi-stage production Dockerfile for Notification Service (Java 25)
+# Multi-stage Vercel Container Dockerfile for Notification Service (Java 25)
 FROM eclipse-temurin:25-jdk AS builder
 WORKDIR /app
 COPY .mvn .mvn
