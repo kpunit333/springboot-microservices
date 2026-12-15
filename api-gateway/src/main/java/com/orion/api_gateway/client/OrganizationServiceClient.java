@@ -2,7 +2,9 @@ package com.orion.api_gateway.client;
 
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -17,10 +19,21 @@ public class OrganizationServiceClient {
 
     private final RestClient restClient;
 
-    public OrganizationServiceClient(@Qualifier("loadBalanced") RestClient.Builder restClientBuilder) {
-        this.restClient = restClientBuilder
-                .baseUrl("http://organization-service")
-                .build();
+    public OrganizationServiceClient(RestClient.Builder loadBalancedBuilder) {
+        this(loadBalancedBuilder, RestClient.builder(), "lb://organization-service");
+    }
+
+    @Autowired
+    public OrganizationServiceClient(
+            @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder,
+            RestClient.Builder directBuilder,
+            @Value("${ORGANIZATION_SERVICE_URI:lb://organization-service}") String organizationServiceUri) {
+        boolean useLoadBalancer = organizationServiceUri == null
+                || organizationServiceUri.isBlank()
+                || organizationServiceUri.startsWith("lb://");
+        String baseUrl = useLoadBalancer ? "http://organization-service" : organizationServiceUri.trim();
+        RestClient.Builder selectedBuilder = useLoadBalancer ? loadBalancedBuilder : directBuilder;
+        this.restClient = selectedBuilder.baseUrl(baseUrl).build();
     }
 
     public Optional<OrgInternalDto> getOrganizationByCode(String code) {

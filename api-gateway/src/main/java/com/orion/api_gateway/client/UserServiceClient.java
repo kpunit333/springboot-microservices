@@ -2,7 +2,9 @@ package com.orion.api_gateway.client;
 
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -17,10 +19,19 @@ public class UserServiceClient {
 
     private final RestClient restClient;
 
-    public UserServiceClient(@Qualifier("loadBalanced") RestClient.Builder restClientBuilder) {
-        this.restClient = restClientBuilder
-                .baseUrl("http://user-service")
-                .build();
+    public UserServiceClient(RestClient.Builder loadBalancedBuilder) {
+        this(loadBalancedBuilder, RestClient.builder(), "lb://user-service");
+    }
+
+    @Autowired
+    public UserServiceClient(
+            @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder,
+            RestClient.Builder directBuilder,
+            @Value("${USER_SERVICE_URI:lb://user-service}") String userServiceUri) {
+        boolean useLoadBalancer = userServiceUri == null || userServiceUri.isBlank() || userServiceUri.startsWith("lb://");
+        String baseUrl = useLoadBalancer ? "http://user-service" : userServiceUri.trim();
+        RestClient.Builder selectedBuilder = useLoadBalancer ? loadBalancedBuilder : directBuilder;
+        this.restClient = selectedBuilder.baseUrl(baseUrl).build();
     }
 
     public Optional<UserInternalDto> getUserByUsername(String username) {
