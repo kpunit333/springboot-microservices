@@ -13,7 +13,7 @@ public class JwtProperties {
     /**
      * Secret key for signing HMAC SHA-256 JWT tokens.
      */
-    private String secret = "dGhpc0lzQVZlcnlTZWN1cmVTZWNyZXRLZXlGb3JKd3RUb2tlbkdlbmVyYXRpb25Jbk9yaW9uQXBwbGljYXRpb24xMjM0NTY3ODkwIQ==";
+    private String secret = "";
 
     /**
      * Access token validity in milliseconds (default 15 minutes = 900000ms).
@@ -31,9 +31,9 @@ public class JwtProperties {
     private String cookieName = "accessToken";
 
     /**
-     * Whether the cookie should be HttpOnly.
+     * Whether the cookie should be HttpOnly (false so browser JS can read it and send Authorization header).
      */
-    private boolean cookieHttpOnly = true;
+    private boolean cookieHttpOnly = false;
 
     /**
      * Whether the cookie should be Secure.

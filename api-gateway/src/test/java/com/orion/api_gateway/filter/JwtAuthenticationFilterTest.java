@@ -220,5 +220,29 @@ class JwtAuthenticationFilterTest {
         assertEquals(401, response.getStatus());
         assertTrue(response.getContentAsString().contains("Token has expired"));
     }
+
+    @Test
+    void testFilter_authorizationHeaderTakesPrecedenceOverCookie() throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/users/v1/user/123");
+        request.setCookies(new Cookie("accessToken", "stale.cookie.token"));
+        request.addHeader("Authorization", "Bearer fresh.header.token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        Claims claims = new DefaultClaims(Map.of(
+                "sub", "101",
+                JwtService.CLAIM_TOKEN_TYPE, "ACCESS",
+                JwtService.CLAIM_ROLE, "USER",
+                JwtService.CLAIM_USER_TYPE, "INDIVIDUAL",
+                "username", "john_doe"
+        ));
+        when(jwtService.parseAndValidate("fresh.header.token")).thenReturn(claims);
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(200, response.getStatus());
+        verify(jwtService).parseAndValidate("fresh.header.token");
+        verify(jwtService, never()).parseAndValidate("stale.cookie.token");
+    }
 }
 

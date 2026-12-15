@@ -2,10 +2,10 @@ package com.orion.api_gateway.filter;
 
 import java.util.Collections;
 import java.util.Enumeration;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
@@ -16,7 +16,7 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
  */
 public class HeaderMapRequestWrapper extends HttpServletRequestWrapper {
 
-    private final Map<String, String> customHeaders = new HashMap<>();
+    private final Map<String, String> customHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     public HeaderMapRequestWrapper(HttpServletRequest request) {
         super(request);

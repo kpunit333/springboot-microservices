@@ -93,4 +93,12 @@ class JwtServiceTest {
             jwtService.parseAndValidate(token);
         });
     }
+
+    @Test
+    void testCreateAccessTokenCookie_isBrowserReadable() {
+        var cookie = jwtService.createAccessTokenCookie("sample.access.token");
+        assertEquals("accessToken", cookie.getName());
+        assertEquals("sample.access.token", cookie.getValue());
+        assertTrue(!cookie.isHttpOnly());
+    }
 }

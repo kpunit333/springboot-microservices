@@ -1,14 +1,24 @@
-# Multi-stage Dockerfile for API Gateway
+# Multi-stage production Dockerfile for API Gateway (Java 17)
 FROM maven:3.9-eclipse-temurin-17-alpine AS builder
 WORKDIR /app
 COPY pom.xml .
+RUN mvn dependency:resolve -B
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -DskipTests -B
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN addgroup -S spring && adduser -S spring -G spring \
+    && mkdir -p /app/logs \
+    && chown -R spring:spring /app
 USER spring:spring
-COPY --from=builder /app/target/*.jar app.jar
+
+COPY --from=builder --chown=spring:spring /app/target/*.jar app.jar
+
+ENV SPRING_PROFILES_ACTIVE=prod
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+
 EXPOSE 5000
-ENTRYPOINT ["java", "-jar", "app.jar"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+    CMD wget -q --spider http://localhost:${PORT:-5000}/actuator/health || exit 1
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dserver.port=${PORT:-5000} -jar app.jar"]

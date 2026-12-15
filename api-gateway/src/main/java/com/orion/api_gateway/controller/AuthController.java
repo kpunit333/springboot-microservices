@@ -48,7 +48,7 @@ public class AuthController {
     /**
      * Individual / User login.
      * Receives user credentials, validates with user-service, returns access &
-     * refresh tokens, and sets JWT access token in an HttpOnly cookie.
+     * refresh tokens, and sets JWT access token in cookie and Authorization header.
      */
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> loginIndividual(
@@ -57,17 +57,14 @@ public class AuthController {
         AuthResponse response = authService.loginIndividual(request);
 
         ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
-        if (jwtService != null && response.getAccessToken() != null) {
-            ResponseCookie cookie = jwtService.createAccessTokenCookie(response.getAccessToken());
-            builder.header(HttpHeaders.SET_COOKIE, cookie.toString());
-        }
+        addAccessTokenHeaders(builder, response.getAccessToken());
         return builder.body(ApiResponse.ok("Login successful", response));
     }
 
     /**
      * Organization login.
      * Receives org credentials, validates with organization-service, returns
-     * access & refresh tokens, and sets JWT access token in an HttpOnly cookie.
+     * access & refresh tokens, and sets JWT access token in cookie and Authorization header.
      */
     @PostMapping("/o/login")
     public ResponseEntity<ApiResponse<AuthResponse>> loginOrganization(
@@ -76,16 +73,13 @@ public class AuthController {
         AuthResponse response = authService.loginOrganization(request);
 
         ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
-        if (jwtService != null && response.getAccessToken() != null) {
-            ResponseCookie cookie = jwtService.createAccessTokenCookie(response.getAccessToken());
-            builder.header(HttpHeaders.SET_COOKIE, cookie.toString());
-        }
+        addAccessTokenHeaders(builder, response.getAccessToken());
         return builder.body(ApiResponse.ok("Organization login successful", response));
     }
 
     /**
      * Refresh access and refresh tokens using an existing refresh token,
-     * and updates the JWT access token in the response cookie.
+     * and updates the JWT access token in the response cookie and Authorization header.
      */
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<TokenRefreshResponse>> refreshToken(
@@ -94,11 +88,19 @@ public class AuthController {
         TokenRefreshResponse response = authService.refreshToken(request);
 
         ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
-        if (jwtService != null && response.getAccessToken() != null) {
-            ResponseCookie cookie = jwtService.createAccessTokenCookie(response.getAccessToken());
+        addAccessTokenHeaders(builder, response.getAccessToken());
+        return builder.body(ApiResponse.ok("Token refreshed successfully", response));
+    }
+
+    private void addAccessTokenHeaders(ResponseEntity.BodyBuilder builder, String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return;
+        }
+        builder.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+        if (jwtService != null) {
+            ResponseCookie cookie = jwtService.createAccessTokenCookie(accessToken);
             builder.header(HttpHeaders.SET_COOKIE, cookie.toString());
         }
-        return builder.body(ApiResponse.ok("Token refreshed successfully", response));
     }
 
     /**

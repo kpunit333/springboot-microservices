@@ -1,0 +1,14 @@
+target/
+**/target/
+bin/
+**/bin/
+logs/
+**/logs/
+*.log
+.env
+.env.*
+!.env.example
+.git/
+.vscode/
+.idea/
+*.iml

@@ -19,7 +19,7 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     public EmailServiceImpl(
             JavaMailSender mailSender,
-            @Value("${spring.mail.username:orion.services.dev@gmail.com}") String fromEmail) {
+            @Value("${spring.mail.username:}") String fromEmail) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
     }

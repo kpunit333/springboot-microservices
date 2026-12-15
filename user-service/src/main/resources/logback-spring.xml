@@ -2,7 +2,7 @@
 <configuration>
 
     <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="user-service"/>
-    <springProperty scope="context" name="LOG_DIR" source="logging.dir" defaultValue="logs"/>
+    <springProperty scope="context" name="LOG_DIR" source="logging.dir" defaultValue="../logs"/>
 
     <property name="LOG_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n"/>

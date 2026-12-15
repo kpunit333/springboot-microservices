@@ -187,7 +187,65 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Set-Cookie"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=cookie-access-token")));
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=cookie-access-token")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Authorization", "Bearer cookie-access-token"));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/o/login sets accessToken cookie and Authorization header")
+    void postLogin_organization_setsCookieAndAuthorizationHeader() throws Exception {
+        com.orion.api_gateway.service.JwtService mockJwt = Mockito.mock(com.orion.api_gateway.service.JwtService.class);
+        when(mockJwt.createAccessTokenCookie("org-cookie-token"))
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "org-cookie-token")
+                        .httpOnly(false).path("/").maxAge(900).sameSite("Lax").build());
+
+        AuthController controllerWithJwt = new AuthController(authService, mockJwt);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllerWithJwt).build();
+
+        AuthResponse authResponse = AuthResponse.builder()
+                .accessToken("org-cookie-token")
+                .refreshToken("org-refresh-token")
+                .build();
+        when(authService.loginOrganization(any(OrganizationLoginRequest.class))).thenReturn(authResponse);
+
+        mvc.perform(post("/api/auth/o/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ORG1\",\"password\":\"secret\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=org-cookie-token")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Authorization", "Bearer org-cookie-token"));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/refresh sets accessToken cookie and Authorization header")
+    void postRefresh_setsCookieAndAuthorizationHeader() throws Exception {
+        com.orion.api_gateway.service.JwtService mockJwt = Mockito.mock(com.orion.api_gateway.service.JwtService.class);
+        when(mockJwt.createAccessTokenCookie("refreshed-access-token"))
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "refreshed-access-token")
+                        .httpOnly(false).path("/").maxAge(900).sameSite("Lax").build());
+
+        AuthController controllerWithJwt = new AuthController(authService, mockJwt);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllerWithJwt).build();
+
+        com.orion.api_gateway.dto.response.TokenRefreshResponse refreshResponse =
+                com.orion.api_gateway.dto.response.TokenRefreshResponse.builder()
+                        .accessToken("refreshed-access-token")
+                        .refreshToken("refreshed-refresh-token")
+                        .build();
+        when(authService.refreshToken(any(com.orion.api_gateway.dto.request.RefreshTokenRequest.class)))
+                .thenReturn(refreshResponse);
+
+        mvc.perform(post("/api/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\":\"valid-refresh-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=refreshed-access-token")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Authorization", "Bearer refreshed-access-token"));
     }
 
     @Test

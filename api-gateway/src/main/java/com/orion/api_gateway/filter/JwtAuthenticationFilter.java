@@ -85,7 +85,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Wrap request to ensure downstream services receive Authorization header and
             // identity headers
             HeaderMapRequestWrapper wrappedRequest = new HeaderMapRequestWrapper(request);
-            if (request.getHeader(HttpHeaders.AUTHORIZATION) == null) {
+            String existingAuth = request.getHeader(HttpHeaders.AUTHORIZATION);
+            if (existingAuth == null || existingAuth.isBlank()) {
                 wrappedRequest.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);
             }
             if (claims.getSubject() != null) {
@@ -118,11 +119,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Extracts token first from Cookie (e.g. accessToken), then falls back to
-     * Authorization header.
+     * Extracts token first from the Authorization header (Bearer token), then falls back
+     * to Cookie (e.g. accessToken).
      */
     public String extractToken(HttpServletRequest request) {
-        // 1. Check cookies
+        // 1. Check Authorization header (browser sends token back in Authorization header)
+        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String bearerToken = authHeader.substring(7).trim();
+            if (!bearerToken.isEmpty()) {
+                return bearerToken;
+            }
+        }
+
+        // 2. Fallback to cookies
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             String targetCookieName = jwtProperties != null ? jwtProperties.getCookieName() : "accessToken";
@@ -138,12 +148,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     }
                 }
             }
-        }
-
-        // 2. Check Authorization header
-        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            return authHeader.substring(7).trim();
         }
 
         return null;

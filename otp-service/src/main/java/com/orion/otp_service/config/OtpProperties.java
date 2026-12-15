@@ -9,10 +9,10 @@ import lombok.Getter;
 @Configuration
 public class OtpProperties {
 
-    @Value("${upstash.redis.rest.url:https://fast-monitor-176817.upstash.io}")
+    @Value("${upstash.redis.rest.url:}")
     private String upstashRedisRestUrl;
 
-    @Value("${upstash.redis.rest.token:gQAAAAAAArKxAAIgcDFmN2YxMTUyNTUyZjQ0YmI5ODdlZjQwMjEyOTk5NDExMw}")
+    @Value("${upstash.redis.rest.token:}")
     private String upstashRedisRestToken;
 
     @Value("${otp.ttl.seconds:300}")

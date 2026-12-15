@@ -39,6 +39,7 @@ bin/
 
 # Preserve Maven Wrapper binaries & scripts
 !.mvn/wrapper/maven-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.jar
 !**/mvnw
 !**/mvnw.cmd
 
@@ -119,29 +120,14 @@ desktop.ini
 # -------------------------------------------------------------------------
 .env
 **/.env
-.env.local
-.env.*.local
+.env.*
+**/.env.*
 *.local.properties
 *.local.yml
 *.local.yaml
-secrets.properties
 *.pem
 *.key
 *.crt
-
-# Spring Application Configuration & Credentials
-application.properties
-**/application.properties
-application-*.properties
-**/application-*.properties
-application.yml
-**/application.yml
-application-*.yml
-**/application-*.yml
-application.yaml
-**/application.yaml
-application-*.yaml
-**/application-*.yaml
 
 # Never ignore environment & configuration template examples
 !.env.example
