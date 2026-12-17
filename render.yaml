@@ -33,6 +33,10 @@ services:
         value: prod
       - key: EUREKA_SECURITY_ENABLED
         value: "true"
+      - key: EUREKA_USERNAME
+        sync: false
+      - key: EUREKA_PASSWORD
+        sync: false
       - key: EUREKA_CLIENT_ENABLED
         value: "true"
       - key: EUREKA_SERVER_URL

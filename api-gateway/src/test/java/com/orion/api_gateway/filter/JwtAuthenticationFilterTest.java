@@ -248,12 +248,18 @@ class JwtAuthenticationFilterTest {
     @Test
     void testIsExcluded_eurekaEndpointsDependOnRestrictionFlag() {
         MockHttpServletRequest eurekaReq = new MockHttpServletRequest("GET", "/eureka/apps");
+        MockHttpServletRequest webEurekaReq = new MockHttpServletRequest("GET", "/web/eureka");
+        MockHttpServletRequest webEurekaSubReq = new MockHttpServletRequest("GET", "/web/eureka/lastn");
 
         JwtAuthenticationFilter unrestrictedFilter = new JwtAuthenticationFilter(jwtService, jwtProperties, false);
         assertTrue(unrestrictedFilter.isExcluded(eurekaReq));
+        assertTrue(unrestrictedFilter.isExcluded(webEurekaReq));
+        assertTrue(unrestrictedFilter.isExcluded(webEurekaSubReq));
 
         JwtAuthenticationFilter restrictedFilter = new JwtAuthenticationFilter(jwtService, jwtProperties, true);
         assertFalse(restrictedFilter.isExcluded(eurekaReq));
+        assertFalse(restrictedFilter.isExcluded(webEurekaReq));
+        assertFalse(restrictedFilter.isExcluded(webEurekaSubReq));
     }
 
     @Test

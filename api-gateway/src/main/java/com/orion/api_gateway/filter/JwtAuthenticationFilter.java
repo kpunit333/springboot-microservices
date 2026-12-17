@@ -194,7 +194,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         // 2b. Eureka endpoints: unrestricted in local/dev/staging, restricted in prod
-        if (!eurekaRestricted && (path.equals("/eureka") || path.startsWith("/eureka/"))) {
+        if (!eurekaRestricted && (path.equals("/eureka") || path.startsWith("/eureka/")
+                || path.equals("/web/eureka") || path.startsWith("/web/eureka/"))) {
             return true;
         }
 

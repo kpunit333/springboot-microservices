@@ -242,10 +242,39 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"valid-refresh-token\"}"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.accessToken").doesNotExist())
+                .andExpect(jsonPath("$.data.refreshToken").value("refreshed-refresh-token"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                         .string("Set-Cookie", org.hamcrest.Matchers.containsString("accessToken=refreshed-access-token")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                         .string("Authorization", "Bearer refreshed-access-token"));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/refresh with invalid refresh token clears cookie and returns 401")
+    void postRefresh_invalidToken_clearsCookieAndReturnsUnauthorized() throws Exception {
+        com.orion.api_gateway.service.JwtService mockJwt = Mockito.mock(com.orion.api_gateway.service.JwtService.class);
+        when(mockJwt.createClearAccessTokenCookie())
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "")
+                        .httpOnly(false).path("/").maxAge(0).sameSite("Lax").build());
+
+        AuthController controllerWithJwt = new AuthController(authService, mockJwt);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controllerWithJwt).build();
+
+        when(authService.refreshToken(any(com.orion.api_gateway.dto.request.RefreshTokenRequest.class)))
+                .thenThrow(new com.orion.api_gateway.exception.InvalidTokenException("Token has expired"));
+
+        mvc.perform(post("/api/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\":\"invalid-refresh-token\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Token has expired"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Set-Cookie"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().doesNotExist("Authorization"));
     }
 
     @Test

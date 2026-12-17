@@ -19,6 +19,7 @@ import com.orion.api_gateway.dto.request.RefreshTokenRequest;
 import com.orion.api_gateway.dto.response.ApiResponse;
 import com.orion.api_gateway.dto.response.AuthResponse;
 import com.orion.api_gateway.dto.response.TokenRefreshResponse;
+import com.orion.api_gateway.exception.InvalidTokenException;
 import com.orion.api_gateway.service.AuthService;
 import com.orion.api_gateway.service.JwtService;
 
@@ -78,18 +79,35 @@ public class AuthController {
     }
 
     /**
-     * Refresh access and refresh tokens using an existing refresh token,
-     * and updates the JWT access token in the response cookie and Authorization header.
+     * Refresh access and refresh tokens using an existing refresh token.
+     * Sets the new JWT access token in the response cookie and Authorization header (omitted from JSON data).
+     * Clears the access token cookie if the refresh token is invalid.
      */
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<TokenRefreshResponse>> refreshToken(
             @Valid @RequestBody RefreshTokenRequest request) {
         log.info("Received token refresh request");
-        TokenRefreshResponse response = authService.refreshToken(request);
+        try {
+            TokenRefreshResponse response = authService.refreshToken(request);
 
-        ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
-        addAccessTokenHeaders(builder, response.getAccessToken());
-        return builder.body(ApiResponse.ok("Token refreshed successfully", response));
+            ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
+            addAccessTokenHeaders(builder, response.getAccessToken());
+
+            TokenRefreshResponse responseBody = TokenRefreshResponse.builder()
+                    .refreshToken(response.getRefreshToken())
+                    .tokenType(response.getTokenType())
+                    .expiresIn(response.getExpiresIn())
+                    .build();
+            return builder.body(ApiResponse.ok("Token refreshed successfully", responseBody));
+        } catch (InvalidTokenException ex) {
+            log.warn("Invalid refresh token: {}", ex.getMessage());
+            ResponseEntity.BodyBuilder builder = ResponseEntity.status(HttpStatus.UNAUTHORIZED);
+            if (jwtService != null) {
+                ResponseCookie clearCookie = jwtService.createClearAccessTokenCookie();
+                builder.header(HttpHeaders.SET_COOKIE, clearCookie.toString());
+            }
+            return builder.body(ApiResponse.error(ex.getMessage()));
+        }
     }
 
     private void addAccessTokenHeaders(ResponseEntity.BodyBuilder builder, String accessToken) {
