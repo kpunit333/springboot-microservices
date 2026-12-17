@@ -5,6 +5,8 @@ import java.time.Instant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -44,10 +46,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
+    private final boolean eurekaRestricted;
 
     public JwtAuthenticationFilter(JwtService jwtService, JwtProperties jwtProperties) {
+        this(jwtService, jwtProperties, false);
+    }
+
+    @Autowired
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            JwtProperties jwtProperties,
+            @Value("${eureka.security.enabled:false}") boolean eurekaRestricted) {
         this.jwtService = jwtService;
         this.jwtProperties = jwtProperties;
+        this.eurekaRestricted = eurekaRestricted;
     }
 
     @Override
@@ -119,11 +131,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Extracts token first from the Authorization header (Bearer token), then falls back
+     * Extracts token first from the Authorization header (Bearer token), then falls
+     * back
      * to Cookie (e.g. accessToken).
      */
     public String extractToken(HttpServletRequest request) {
-        // 1. Check Authorization header (browser sends token back in Authorization header)
+        // 1. Check Authorization header (browser sends token back in Authorization
+        // header)
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
             String bearerToken = authHeader.substring(7).trim();
@@ -175,7 +189,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         // 2. Actuator & Health endpoints
-        if (path.startsWith("/actuator") || path.equals("/health") || path.equals("/error")) {
+        if (path.startsWith("/actuator") || path.contains("/health") || path.equals("/error")) {
+            return true;
+        }
+
+        // 2b. Eureka endpoints: unrestricted in local/dev/staging, restricted in prod
+        if (!eurekaRestricted && (path.equals("/eureka") || path.startsWith("/eureka/"))) {
             return true;
         }
 

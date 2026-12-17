@@ -244,5 +244,24 @@ class JwtAuthenticationFilterTest {
         verify(jwtService).parseAndValidate("fresh.header.token");
         verify(jwtService, never()).parseAndValidate("stale.cookie.token");
     }
+
+    @Test
+    void testIsExcluded_eurekaEndpointsDependOnRestrictionFlag() {
+        MockHttpServletRequest eurekaReq = new MockHttpServletRequest("GET", "/eureka/apps");
+
+        JwtAuthenticationFilter unrestrictedFilter = new JwtAuthenticationFilter(jwtService, jwtProperties, false);
+        assertTrue(unrestrictedFilter.isExcluded(eurekaReq));
+
+        JwtAuthenticationFilter restrictedFilter = new JwtAuthenticationFilter(jwtService, jwtProperties, true);
+        assertFalse(restrictedFilter.isExcluded(eurekaReq));
+    }
+
+    @Test
+    void testIsExcluded_serviceHealthEndpointsAreExcluded() {
+        assertTrue(filter.isExcluded(new MockHttpServletRequest("GET", "/api/users/health")));
+        assertTrue(filter.isExcluded(new MockHttpServletRequest("GET", "/api/organizations/health")));
+        assertTrue(filter.isExcluded(new MockHttpServletRequest("GET", "/api/otp/health")));
+        assertTrue(filter.isExcluded(new MockHttpServletRequest("GET", "/api/notifications/health")));
+    }
 }
 
