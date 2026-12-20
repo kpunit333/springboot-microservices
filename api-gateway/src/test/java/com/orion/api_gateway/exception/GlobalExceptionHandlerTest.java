@@ -16,6 +16,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -175,5 +177,35 @@ class GlobalExceptionHandlerTest {
         assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("Content-Type 'text/plain' is not supported. Please use 'application/json'.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("LoadBalancer missing instance HttpServerErrorException returns 503")
+    void handleHttpServerError_noInstance_returns503() {
+        HttpServerErrorException ex = new HttpServerErrorException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Unable to find instance for organization-service");
+
+        ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleHttpServerError(ex);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertFalse(response.getBody().isSuccess());
+        assertEquals("Downstream service is currently unavailable. Please try again later.",
+                response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Downstream ResourceAccessException returns 503")
+    void handleResourceAccess_returns503() {
+        ResourceAccessException ex = new ResourceAccessException("Connection refused");
+
+        ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleResourceAccess(ex);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertFalse(response.getBody().isSuccess());
+        assertEquals("Downstream service is currently unreachable. Please try again later.",
+                response.getBody().getMessage());
     }
 }

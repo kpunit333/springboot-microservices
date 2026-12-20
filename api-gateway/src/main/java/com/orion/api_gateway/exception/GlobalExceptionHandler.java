@@ -9,6 +9,8 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -179,6 +181,26 @@ public class GlobalExceptionHandler {
             }
         }
         return "No endpoint found for: " + method + " " + uri;
+    }
+
+    @ExceptionHandler(HttpServerErrorException.class)
+    public ResponseEntity<ApiResponse<Void>> handleHttpServerError(HttpServerErrorException ex) {
+        String msg = ex.getMessage();
+        log.error("Gateway downstream error ({}): {}", ex.getStatusCode(), msg);
+        if (ex.getStatusCode().value() == HttpStatus.SERVICE_UNAVAILABLE.value()
+                || (msg != null && msg.contains("Unable to find instance"))) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Downstream service is currently unavailable. Please try again later."));
+        }
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(ApiResponse.error("Downstream service error. Please try again later."));
+    }
+
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleResourceAccess(ResourceAccessException ex) {
+        log.error("Downstream connection error: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error("Downstream service is currently unreachable. Please try again later."));
     }
 
     /**
