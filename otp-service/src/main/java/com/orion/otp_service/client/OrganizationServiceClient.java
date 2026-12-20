@@ -1,6 +1,8 @@
 package com.orion.otp_service.client;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -19,8 +21,22 @@ public class OrganizationServiceClient {
     public OrganizationServiceClient(
             @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder,
             OtpProperties properties) {
-        this.restClient = loadBalancedBuilder
-                .baseUrl("http://organization-service")
+        this(loadBalancedBuilder, RestClient.builder(), properties, "lb://organization-service");
+    }
+
+    @Autowired
+    public OrganizationServiceClient(
+            @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder,
+            RestClient.Builder directBuilder,
+            OtpProperties properties,
+            @Value("${ORGANIZATION_SERVICE_URI:lb://organization-service}") String organizationServiceUri) {
+        boolean useLoadBalancer = organizationServiceUri == null
+                || organizationServiceUri.isBlank()
+                || organizationServiceUri.startsWith("lb://");
+        String baseUrl = useLoadBalancer ? "http://organization-service" : organizationServiceUri.trim();
+        RestClient.Builder selectedBuilder = useLoadBalancer ? loadBalancedBuilder : directBuilder;
+        this.restClient = selectedBuilder
+                .baseUrl(baseUrl)
                 .build();
         this.properties = properties;
     }

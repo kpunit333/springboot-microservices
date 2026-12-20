@@ -2,7 +2,9 @@ package com.orion.otp_service.client;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -28,8 +30,21 @@ public class NotificationServiceClient {
 
     public NotificationServiceClient(
             @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder) {
-        this.restClient = loadBalancedBuilder
-                .baseUrl("http://notification-service")
+        this(loadBalancedBuilder, RestClient.builder(), "lb://notification-service");
+    }
+
+    @Autowired
+    public NotificationServiceClient(
+            @Qualifier("loadBalanced") RestClient.Builder loadBalancedBuilder,
+            RestClient.Builder directBuilder,
+            @Value("${NOTIFICATION_SERVICE_URI:lb://notification-service}") String notificationServiceUri) {
+        boolean useLoadBalancer = notificationServiceUri == null
+                || notificationServiceUri.isBlank()
+                || notificationServiceUri.startsWith("lb://");
+        String baseUrl = useLoadBalancer ? "http://notification-service" : notificationServiceUri.trim();
+        RestClient.Builder selectedBuilder = useLoadBalancer ? loadBalancedBuilder : directBuilder;
+        this.restClient = selectedBuilder
+                .baseUrl(baseUrl)
                 .build();
     }
 

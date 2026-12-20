@@ -21,6 +21,8 @@ services:
           type: web
           name: orion-eureka-server
           property: host
+      - key: KEEPALIVE_ENABLED
+        value: "true"
 
   - type: web
     name: orion-api-gateway
@@ -53,6 +55,28 @@ services:
         value: lb://otp-service
       - key: NOTIFICATION_SERVICE_URI
         value: lb://notification-service
+      - key: KEEPALIVE_ENABLED
+        value: "true"
+      - key: USER_SERVICE_FALLBACK_URL
+        fromService:
+          type: web
+          name: orion-user-service
+          property: host
+      - key: ORGANIZATION_SERVICE_FALLBACK_URL
+        fromService:
+          type: web
+          name: orion-organization-service
+          property: host
+      - key: OTP_SERVICE_FALLBACK_URL
+        fromService:
+          type: web
+          name: orion-otp-service
+          property: host
+      - key: NOTIFICATION_SERVICE_FALLBACK_URL
+        fromService:
+          type: web
+          name: orion-notification-service
+          property: host
 
   - type: web
     name: orion-user-service
@@ -73,6 +97,8 @@ services:
         sync: false
       - key: USER_DB_PASSWORD
         sync: false
+      - key: KEEPALIVE_ENABLED
+        value: "true"
 
   - type: web
     name: orion-organization-service
@@ -93,6 +119,8 @@ services:
         sync: false
       - key: ORG_DB_PASSWORD
         sync: false
+      - key: KEEPALIVE_ENABLED
+        value: "true"
 
   - type: web
     name: orion-otp-service
@@ -121,6 +149,8 @@ services:
         sync: false
       - key: NOTIFICATION_SERVICE_PASSWORD
         sync: false
+      - key: KEEPALIVE_ENABLED
+        value: "true"
 
   - type: web
     name: orion-notification-service
@@ -151,7 +181,11 @@ services:
         sync: false
       - key: NOTIFICATION_SERVICE_PASSWORD
         sync: false
+      - key: KEEPALIVE_ENABLED
+        value: "true"
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      - key: KEEPALIVE_ENABLED
+        value: "true"
